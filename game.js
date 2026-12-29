@@ -232,6 +232,18 @@
     }
   }
 
+  function resetShardAlignment() {
+    const spread = selectedLevel === 1 ? 0.55 : 0.35;
+    for (let i = 0; i < SYMMETRY; i++) {
+      const base = (Math.PI * 2 * i) / SYMMETRY;
+      const offset = (i % 2 === 0 ? 1 : -1) * (spread * (0.6 + Math.random() * 0.6));
+      shardAngles[i] = base + offset;
+    }
+    heatSources.forEach((hs) => {
+      hs.detected = false;
+    });
+  }
+
   function startGame() {
     gameState = STATE.PLAYING;
     score = 0;
@@ -242,6 +254,7 @@
     screenShake = 0;
     photons = [];
     particles = [];
+    resetShardAlignment();
     setFilter(0);
     updateHUD();
     menuOverlay.classList.add("hidden");
@@ -1022,12 +1035,15 @@
       ctx.restore();
     });
 
-    // Shard mirror angle readout in degrees
+    // Shard mirror angle readout + alignment status indicator
+    const idealAngle = (Math.PI * 2 * selectedShardIndex) / SYMMETRY;
+    const misalignment = Math.abs(normalizeAngle(shardAngles[selectedShardIndex] - idealAngle));
+    const isAligned = misalignment < 0.16;
     const deg = Math.round(((shardAngles[selectedShardIndex] * 180) / Math.PI + 360) % 360);
     ctx.globalAlpha = 0.95;
     ctx.font = "bold 11px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillStyle = "#ffe08a";
-    ctx.fillText(`${deg}°`, shard.x + 14, shard.y - 12);
+    ctx.fillStyle = isAligned ? "#5effb8" : "#ffe08a";
+    ctx.fillText(isAligned ? `${deg}° ALIGNED` : `${deg}° SKEWED`, shard.x + 14, shard.y - 12);
 
     ctx.restore();
   }
