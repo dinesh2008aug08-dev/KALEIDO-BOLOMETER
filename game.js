@@ -128,6 +128,8 @@
   let selectedShardIndex = 0;
   let shardPulseTimer = 0;
   let devicePing = null; // { x, y, r, maxR, alpha }
+  // Individual mirror rotation angles for each of the 8 symmetry shards
+  const shardAngles = Array.from({ length: SYMMETRY }, (_, i) => (Math.PI * 2 * i) / SYMMETRY);
 
   let photons = [];
   let particles = [];
@@ -276,6 +278,14 @@
       }
       if (e.code === "KeyF") {
         triggerBolometerPing(cursor.x, cursor.y);
+      }
+      if (e.code === "KeyZ" || e.code === "BracketLeft") {
+        shardAngles[selectedShardIndex] -= 0.14;
+        shardPulseTimer = 0.35;
+      }
+      if (e.code === "KeyX" || e.code === "KeyR" || e.code === "BracketRight") {
+        shardAngles[selectedShardIndex] += 0.14;
+        shardPulseTimer = 0.35;
       }
     }
 
@@ -859,6 +869,81 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawScanningBeam() {
+    if (gameState !== STATE.PLAYING) return;
+    const shard = getShardPosition(selectedShardIndex);
+    const mirrorAngle = shardAngles[selectedShardIndex];
+    const spec = SPECTRUM[player.filterIndex];
+    const rayLen = 420;
+    const endX = shard.x + Math.cos(mirrorAngle) * rayLen;
+    const endY = shard.y + Math.sin(mirrorAngle) * rayLen;
+
+    ctx.save();
+    // Incident beam: core -> selected symmetry shard
+    ctx.strokeStyle = spec.color;
+    ctx.globalAlpha = 0.5;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(CENTER_X, CENTER_Y);
+    ctx.lineTo(shard.x, shard.y);
+    ctx.stroke();
+
+    // Reflected scanning beam: shard -> chamber edge
+    ctx.setLineDash([7, 6]);
+    ctx.strokeStyle = "#ffbe2e";
+    ctx.globalAlpha = 0.72;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(shard.x, shard.y);
+    ctx.lineTo(endX, endY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Direction arrowhead partway along the reflected beam
+    const ax = shard.x + Math.cos(mirrorAngle) * 120;
+    const ay = shard.y + Math.sin(mirrorAngle) * 120;
+    ctx.save();
+    ctx.translate(ax, ay);
+    ctx.rotate(mirrorAngle);
+    ctx.fillStyle = "#ffbe2e";
+    ctx.beginPath();
+    ctx.moveTo(9, 0);
+    ctx.lineTo(-6, -5);
+    ctx.lineTo(-6, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Detect if reflected ray illuminates any hidden heat source
+    const dirX = Math.cos(mirrorAngle);
+    const dirY = Math.sin(mirrorAngle);
+    heatSources.forEach((hs) => {
+      const vx = hs.x - shard.x;
+      const vy = hs.y - shard.y;
+      const proj = vx * dirX + vy * dirY;
+      if (proj > 0 && proj < rayLen) {
+        const perp = Math.abs(vx * -dirY + vy * dirX);
+        if (perp < 38) {
+          ctx.strokeStyle = "#ff8c3a";
+          ctx.globalAlpha = 0.85;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(hs.x, hs.y, 26 + Math.sin(elapsed * 8) * 3, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    });
+
+    // Shard mirror angle readout in degrees
+    const deg = Math.round(((mirrorAngle * 180) / Math.PI + 360) % 360);
+    ctx.globalAlpha = 0.95;
+    ctx.font = "bold 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "#ffe08a";
+    ctx.fillText(`${deg}°`, shard.x + 14, shard.y - 12);
+
+    ctx.restore();
+  }
+
   function drawAimingCursor() {
     if (gameState !== STATE.PLAYING || !cursor.visible) return;
     const spec = SPECTRUM[player.filterIndex];
@@ -907,6 +992,7 @@
     }
 
     drawKaleidoscopeBackdrop();
+    drawScanningBeam();
     drawDevicePing();
     drawPhotons();
     drawBolometerAperture();
