@@ -232,6 +232,10 @@
     }
   }
 
+  function getActiveHeatSources() {
+    return selectedLevel === 0 ? [heatSources[0]] : heatSources;
+  }
+
   function resetShardAlignment() {
     const spread = selectedLevel === 1 ? 0.55 : 0.35;
     for (let i = 0; i < SYMMETRY; i++) {
@@ -518,11 +522,13 @@
         }
       }
 
-      // Escaped beyond the sensor ring
+      // Escaped beyond the sensor ring (no flux penalty in Level 1 tutorial)
       if (ph.radius > RING_RADIUS + 46) {
         combo = 1;
-        flux -= 8;
-        screenShake = 4;
+        if (selectedLevel !== 0) {
+          flux -= 8;
+          screenShake = 4;
+        }
         photons.splice(i, 1);
         updateHUD();
 
@@ -613,6 +619,31 @@
     ctx.moveTo(68, 535);
     ctx.lineTo(GAME_WIDTH - 68, 535);
     ctx.stroke();
+
+    // Subtle guided tutorial banner in Level 1
+    if (selectedLevel === 0) {
+      const done = heatSources[0].detected;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "rgba(10, 12, 26, 0.78)";
+      ctx.strokeStyle = done ? "rgba(94, 255, 184, 0.55)" : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(CENTER_X - 245, GAME_HEIGHT - 46, 490, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = done ? "#8cffcb" : "#ffe6a8";
+      ctx.fillText(
+        done
+          ? "Heat source detected! Reach 100 pts to unlock Level II · Twin Sanctum"
+          : "TUTORIAL: Click/Q/E to select a shard · Z/X/R to aim the beam at VENT A",
+        CENTER_X,
+        GAME_HEIGHT - 27
+      );
+      ctx.restore();
+    }
 
     ctx.restore();
   }
@@ -762,6 +793,31 @@
     ctx.arc(0, 0, 34, 0, Math.PI * 2);
     ctx.fill();
 
+    // Subtle guided tutorial banner in Level 1
+    if (selectedLevel === 0) {
+      const done = heatSources[0].detected;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "rgba(10, 12, 26, 0.78)";
+      ctx.strokeStyle = done ? "rgba(94, 255, 184, 0.55)" : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(CENTER_X - 245, GAME_HEIGHT - 46, 490, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = done ? "#8cffcb" : "#ffe6a8";
+      ctx.fillText(
+        done
+          ? "Heat source detected! Reach 100 pts to unlock Level II · Twin Sanctum"
+          : "TUTORIAL: Click/Q/E to select a shard · Z/X/R to aim the beam at VENT A",
+        CENTER_X,
+        GAME_HEIGHT - 27
+      );
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -866,6 +922,31 @@
     ctx.beginPath();
     ctx.arc(0, 0, RING_RADIUS, start + 0.04, end - 0.04);
     ctx.stroke();
+
+    // Subtle guided tutorial banner in Level 1
+    if (selectedLevel === 0) {
+      const done = heatSources[0].detected;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "rgba(10, 12, 26, 0.78)";
+      ctx.strokeStyle = done ? "rgba(94, 255, 184, 0.55)" : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(CENTER_X - 245, GAME_HEIGHT - 46, 490, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = done ? "#8cffcb" : "#ffe6a8";
+      ctx.fillText(
+        done
+          ? "Heat source detected! Reach 100 pts to unlock Level II · Twin Sanctum"
+          : "TUTORIAL: Click/Q/E to select a shard · Z/X/R to aim the beam at VENT A",
+        CENTER_X,
+        GAME_HEIGHT - 27
+      );
+      ctx.restore();
+    }
 
     ctx.restore();
   }
@@ -1045,6 +1126,31 @@
     ctx.fillStyle = isAligned ? "#5effb8" : "#ffe08a";
     ctx.fillText(isAligned ? `${deg}° ALIGNED` : `${deg}° SKEWED`, shard.x + 14, shard.y - 12);
 
+    // Subtle guided tutorial banner in Level 1
+    if (selectedLevel === 0) {
+      const done = heatSources[0].detected;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "rgba(10, 12, 26, 0.78)";
+      ctx.strokeStyle = done ? "rgba(94, 255, 184, 0.55)" : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(CENTER_X - 245, GAME_HEIGHT - 46, 490, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = done ? "#8cffcb" : "#ffe6a8";
+      ctx.fillText(
+        done
+          ? "Heat source detected! Reach 100 pts to unlock Level II · Twin Sanctum"
+          : "TUTORIAL: Click/Q/E to select a shard · Z/X/R to aim the beam at VENT A",
+        CENTER_X,
+        GAME_HEIGHT - 27
+      );
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -1069,6 +1175,31 @@
     ctx.moveTo(0, 5);
     ctx.lineTo(0, 14);
     ctx.stroke();
+    // Subtle guided tutorial banner in Level 1
+    if (selectedLevel === 0) {
+      const done = heatSources[0].detected;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "rgba(10, 12, 26, 0.78)";
+      ctx.strokeStyle = done ? "rgba(94, 255, 184, 0.55)" : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(CENTER_X - 245, GAME_HEIGHT - 46, 490, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = done ? "#8cffcb" : "#ffe6a8";
+      ctx.fillText(
+        done
+          ? "Heat source detected! Reach 100 pts to unlock Level II · Twin Sanctum"
+          : "TUTORIAL: Click/Q/E to select a shard · Z/X/R to aim the beam at VENT A",
+        CENTER_X,
+        GAME_HEIGHT - 27
+      );
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -1081,6 +1212,31 @@
     ctx.beginPath();
     ctx.arc(devicePing.x, devicePing.y, devicePing.r, 0, Math.PI * 2);
     ctx.stroke();
+    // Subtle guided tutorial banner in Level 1
+    if (selectedLevel === 0) {
+      const done = heatSources[0].detected;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "rgba(10, 12, 26, 0.78)";
+      ctx.strokeStyle = done ? "rgba(94, 255, 184, 0.55)" : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(CENTER_X - 245, GAME_HEIGHT - 46, 490, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = done ? "#8cffcb" : "#ffe6a8";
+      ctx.fillText(
+        done
+          ? "Heat source detected! Reach 100 pts to unlock Level II · Twin Sanctum"
+          : "TUTORIAL: Click/Q/E to select a shard · Z/X/R to aim the beam at VENT A",
+        CENTER_X,
+        GAME_HEIGHT - 27
+      );
+      ctx.restore();
+    }
+
     ctx.restore();
   }
 
@@ -1102,6 +1258,31 @@
     drawBolometerAperture();
     drawParticles();
     drawAimingCursor();
+
+    // Subtle guided tutorial banner in Level 1
+    if (selectedLevel === 0) {
+      const done = heatSources[0].detected;
+      ctx.save();
+      ctx.globalAlpha = 0.92;
+      ctx.fillStyle = "rgba(10, 12, 26, 0.78)";
+      ctx.strokeStyle = done ? "rgba(94, 255, 184, 0.55)" : "rgba(255, 190, 46, 0.45)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.roundRect(CENTER_X - 245, GAME_HEIGHT - 46, 490, 30, 15);
+      ctx.fill();
+      ctx.stroke();
+      ctx.font = "600 11.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = done ? "#8cffcb" : "#ffe6a8";
+      ctx.fillText(
+        done
+          ? "Heat source detected! Reach 100 pts to unlock Level II · Twin Sanctum"
+          : "TUTORIAL: Click/Q/E to select a shard · Z/X/R to aim the beam at VENT A",
+        CENTER_X,
+        GAME_HEIGHT - 27
+      );
+      ctx.restore();
+    }
 
     ctx.restore();
   }
