@@ -131,6 +131,15 @@
   // Individual mirror rotation angles for each of the 8 symmetry shards
   const shardAngles = Array.from({ length: SYMMETRY }, (_, i) => (Math.PI * 2 * i) / SYMMETRY);
 
+  // Central walkway patrol sentinel for Level 2
+  const patrol = {
+    x: CENTER_X,
+    y: CENTER_Y,
+    radius: 26,
+    speed: 145,
+    dir: 1,
+  };
+
   let photons = [];
   let particles = [];
 
@@ -417,6 +426,28 @@
 
     if (screenShake > 0) {
       screenShake = Math.max(0, screenShake - dt * 28);
+    }
+
+    // Level 2: update central walkway patrol sentinel
+    if (selectedLevel === 1) {
+      patrol.y += patrol.speed * patrol.dir * dt;
+      if (patrol.y > GAME_HEIGHT - 90) {
+        patrol.y = GAME_HEIGHT - 90;
+        patrol.dir = -1;
+      } else if (patrol.y < 90) {
+        patrol.y = 90;
+        patrol.dir = 1;
+      }
+      const pd = Math.hypot(cursor.x - patrol.x, cursor.y - patrol.y);
+      if (pd < patrol.radius + 10) {
+        flux = Math.max(0, flux - 18 * dt);
+        screenShake = Math.max(screenShake, 2.5);
+        updateHUD();
+        if (flux <= 0) {
+          endGame();
+          return;
+        }
+      }
     }
 
     // Update ambient dust motes
@@ -1203,6 +1234,65 @@
     ctx.restore();
   }
 
+  function drawLevel2SplitWalkway() {
+    if (selectedLevel !== 1 || gameState !== STATE.PLAYING) return;
+    const laneLeft = CENTER_X - 58;
+    const laneRight = CENTER_X + 58;
+
+    ctx.save();
+    // Shaded central patrol corridor
+    ctx.fillStyle = "rgba(255, 46, 99, 0.06)";
+    ctx.fillRect(laneLeft, 0, laneRight - laneLeft, GAME_HEIGHT);
+
+    // Split lane dashed divider rails
+    ctx.setLineDash([8, 8]);
+    ctx.strokeStyle = "rgba(255, 77, 90, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(laneLeft, 0);
+    ctx.lineTo(laneLeft, GAME_HEIGHT);
+    ctx.moveTo(laneRight, 0);
+    ctx.lineTo(laneRight, GAME_HEIGHT);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Patrol sentinel orb
+    const pg = ctx.createRadialGradient(patrol.x, patrol.y, 4, patrol.x, patrol.y, patrol.radius + 14);
+    pg.addColorStop(0, "#ffccd2");
+    pg.addColorStop(0.45, "rgba(255, 46, 99, 0.7)");
+    pg.addColorStop(1, "rgba(255, 46, 99, 0)");
+    ctx.fillStyle = pg;
+    ctx.beginPath();
+    ctx.arc(patrol.x, patrol.y, patrol.radius + 14, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = "#ff5c72";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(patrol.x, patrol.y, patrol.radius, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Detected heat-target counter pill
+    const detectedCount = heatSources.filter((hs) => hs.detected).length;
+    ctx.fillStyle = "rgba(10, 12, 26, 0.82)";
+    ctx.strokeStyle = "rgba(255, 190, 46, 0.45)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect(CENTER_X - 115, 16, 230, 26, 13);
+    ctx.fill();
+    ctx.stroke();
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#ffe08a";
+    ctx.fillText(
+      `HEAT TARGETS: ${detectedCount} / ${heatSources.length}`,
+      CENTER_X,
+      33
+    );
+
+    ctx.restore();
+  }
+
   function drawDevicePing() {
     if (!devicePing) return;
     ctx.save();
@@ -1252,6 +1342,7 @@
     }
 
     drawKaleidoscopeBackdrop();
+    drawLevel2SplitWalkway();
     drawScanningBeam();
     drawDevicePing();
     drawPhotons();
