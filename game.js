@@ -871,74 +871,133 @@
 
   function drawScanningBeam() {
     if (gameState !== STATE.PLAYING) return;
-    const shard = getShardPosition(selectedShardIndex);
-    const mirrorAngle = shardAngles[selectedShardIndex];
     const spec = SPECTRUM[player.filterIndex];
-    const rayLen = 420;
-    const endX = shard.x + Math.cos(mirrorAngle) * rayLen;
-    const endY = shard.y + Math.sin(mirrorAngle) * rayLen;
+    const MAX_BOUNCES = 4;
+    const MAX_SEG_LEN = 420;
+
+    let originX = CENTER_X;
+    let originY = CENTER_Y;
+    let currentShard = selectedShardIndex;
+    let shard = getShardPosition(currentShard);
+
+    // First incident segment: core -> selected symmetry shard
+    let dirX = shard.x - originX;
+    let dirY = shard.y - originY;
+    const firstLen = Math.hypot(dirX, dirY) || 1;
+    dirX /= firstLen;
+    dirY /= firstLen;
 
     ctx.save();
-    // Incident beam: core -> selected symmetry shard
     ctx.strokeStyle = spec.color;
-    ctx.globalAlpha = 0.5;
+    ctx.globalAlpha = 0.55;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(CENTER_X, CENTER_Y);
+    ctx.moveTo(originX, originY);
     ctx.lineTo(shard.x, shard.y);
     ctx.stroke();
 
-    // Reflected scanning beam: shard -> chamber edge
-    ctx.setLineDash([7, 6]);
-    ctx.strokeStyle = "#ffbe2e";
-    ctx.globalAlpha = 0.72;
-    ctx.lineWidth = 2.2;
-    ctx.beginPath();
-    ctx.moveTo(shard.x, shard.y);
-    ctx.lineTo(endX, endY);
-    ctx.stroke();
-    ctx.setLineDash([]);
+    // Multi-bounce reflection loop across mirror shards and heat receivers
+    const visited = new Set([currentShard]);
+    originX = shard.x;
+    originY = shard.y;
 
-    // Direction arrowhead partway along the reflected beam
-    const ax = shard.x + Math.cos(mirrorAngle) * 120;
-    const ay = shard.y + Math.sin(mirrorAngle) * 120;
-    ctx.save();
-    ctx.translate(ax, ay);
-    ctx.rotate(mirrorAngle);
-    ctx.fillStyle = "#ffbe2e";
-    ctx.beginPath();
-    ctx.moveTo(9, 0);
-    ctx.lineTo(-6, -5);
-    ctx.lineTo(-6, 5);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    for (let bounce = 0; bounce < MAX_BOUNCES; bounce++) {
+      const mAngle = shardAngles[currentShard];
+      // Mirror surface normal perpendicular to shard angle
+      const nx = -Math.sin(mAngle);
+      const ny = Math.cos(mAngle);
+      const dot = dirX * nx + dirY * ny;
+      dirX = dirX - 2 * dot * nx;
+      dirY = dirY - 2 * dot * ny;
+      const dLen = Math.hypot(dirX, dirY) || 1;
+      dirX /= dLen;
+      dirY /= dLen;
 
-    // Detect if reflected ray illuminates any hidden heat source
-    const dirX = Math.cos(mirrorAngle);
-    const dirY = Math.sin(mirrorAngle);
-    heatSources.forEach((hs) => {
-      const vx = hs.x - shard.x;
-      const vy = hs.y - shard.y;
-      const proj = vx * dirX + vy * dirY;
-      if (proj > 0 && proj < rayLen) {
-        const perp = Math.abs(vx * -dirY + vy * dirX);
-        if (perp < 38) {
-          if (!hs.detected) {
-            hs.detected = true;
-            score += 50;
-            updateHUD();
-            emitBurst(hs.x, hs.y, "#ff8c3a", 20);
+      // Find nearest unvisited mirror shard along the reflected ray
+      let nextShard = -1;
+      let bestT = MAX_SEG_LEN;
+      for (let i = 0; i < SYMMETRY; i++) {
+        if (visited.has(i)) continue;
+        const p = getShardPosition(i);
+        const vx = p.x - originX;
+        const vy = p.y - originY;
+        const t = vx * dirX + vy * dirY;
+        if (t > 12 && t < bestT) {
+          const perp = Math.abs(vx * -dirY + vy * dirX);
+          if (perp < 22) {
+            bestT = t;
+            nextShard = i;
           }
-          ctx.strokeStyle = "#ff8c3a";
-          ctx.globalAlpha = 0.9;
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.arc(hs.x, hs.y, 26 + Math.sin(elapsed * 8) * 3, 0, Math.PI * 2);
-          ctx.stroke();
         }
       }
-    });
+
+      const endX = originX + dirX * bestT;
+      const endY = originY + dirY * bestT;
+
+      // Draw reflected beam segment
+      ctx.setLineDash(bounce === 0 ? [7, 5] : [4, 4]);
+      ctx.strokeStyle = bounce === 0 ? "#ffbe2e" : "#ff8c3a";
+      ctx.globalAlpha = Math.max(0.35, 0.8 - bounce * 0.14);
+      ctx.lineWidth = Math.max(1.2, 2.2 - bounce * 0.25);
+      ctx.beginPath();
+      ctx.moveTo(originX, originY);
+      ctx.lineTo(endX, endY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Directional arrowhead along the segment
+      const arrowDist = Math.min(bestT * 0.55, 110);
+      const ax = originX + dirX * arrowDist;
+      const ay = originY + dirY * arrowDist;
+      ctx.save();
+      ctx.translate(ax, ay);
+      ctx.rotate(Math.atan2(dirY, dirX));
+      ctx.fillStyle = bounce === 0 ? "#ffbe2e" : "#ff8c3a";
+      ctx.beginPath();
+      ctx.moveTo(8, 0);
+      ctx.lineTo(-5, -4.5);
+      ctx.lineTo(-5, 4.5);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Check heat receivers illuminated by this reflected segment
+      heatSources.forEach((hs) => {
+        const vx = hs.x - originX;
+        const vy = hs.y - originY;
+        const proj = vx * dirX + vy * dirY;
+        if (proj > 0 && proj < bestT) {
+          const perp = Math.abs(vx * -dirY + vy * dirX);
+          if (perp < 38) {
+            if (!hs.detected) {
+              hs.detected = true;
+              score += 50;
+              updateHUD();
+              emitBurst(hs.x, hs.y, "#ff8c3a", 20);
+            }
+            ctx.strokeStyle = "#ff8c3a";
+            ctx.globalAlpha = 0.9;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(hs.x, hs.y, 26 + Math.sin(elapsed * 8) * 3, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+      });
+
+      if (nextShard === -1) break;
+      visited.add(nextShard);
+      originX = endX;
+      originY = endY;
+      currentShard = nextShard;
+
+      // Reflection flash at bounce point
+      ctx.fillStyle = "#ffffff";
+      ctx.globalAlpha = 0.85;
+      ctx.beginPath();
+      ctx.arc(originX, originY, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     // Draw persistent glowing indicators for all detected heat sources
     heatSources.forEach((hs) => {
@@ -964,7 +1023,7 @@
     });
 
     // Shard mirror angle readout in degrees
-    const deg = Math.round(((mirrorAngle * 180) / Math.PI + 360) % 360);
+    const deg = Math.round(((shardAngles[selectedShardIndex] * 180) / Math.PI + 360) % 360);
     ctx.globalAlpha = 0.95;
     ctx.font = "bold 11px 'Segoe UI', system-ui, sans-serif";
     ctx.fillStyle = "#ffe08a";
