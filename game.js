@@ -114,7 +114,20 @@
   const keys = {
     left: false,
     right: false,
+    up: false,
+    down: false,
   };
+
+  // Interactive aiming cursor & selectable symmetry shard state
+  const cursor = {
+    x: CENTER_X,
+    y: CENTER_Y - RING_RADIUS,
+    speed: 320,
+    visible: true,
+  };
+  let selectedShardIndex = 0;
+  let shardPulseTimer = 0;
+  let devicePing = null; // { x, y, r, maxR, alpha }
 
   let photons = [];
   let particles = [];
@@ -248,6 +261,23 @@
   window.addEventListener("keydown", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = true;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = true;
+    if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = true;
+    if (e.code === "ArrowDown" || e.code === "KeyS") keys.down = true;
+
+    if (gameState === STATE.PLAYING) {
+      if (e.code === "KeyQ") {
+        selectedShardIndex = (selectedShardIndex - 1 + SYMMETRY) % SYMMETRY;
+        shardPulseTimer = 0.5;
+      }
+      if (e.code === "KeyE" || e.code === "Tab") {
+        e.preventDefault();
+        selectedShardIndex = (selectedShardIndex + 1) % SYMMETRY;
+        shardPulseTimer = 0.5;
+      }
+      if (e.code === "KeyF") {
+        triggerBolometerPing(cursor.x, cursor.y);
+      }
+    }
 
     if (e.code === "Space") {
       e.preventDefault();
@@ -270,22 +300,61 @@
   window.addEventListener("keyup", (e) => {
     if (e.code === "ArrowLeft" || e.code === "KeyA") keys.left = false;
     if (e.code === "ArrowRight" || e.code === "KeyD") keys.right = false;
+    if (e.code === "ArrowUp" || e.code === "KeyW") keys.up = false;
+    if (e.code === "ArrowDown" || e.code === "KeyS") keys.down = false;
   });
 
+  function triggerBolometerPing(x, y) {
+    devicePing = { x, y, r: 10, maxR: 130, alpha: 0.9 };
+    emitBurst(x, y, SPECTRUM[player.filterIndex].color, 10);
+  }
+
+  function getShardPosition(index) {
+    const a = (Math.PI * 2 * index) / SYMMETRY + elapsed * 0.07;
+    const dist = 112 + Math.sin(elapsed * 1.6 + index * 0.8) * 10;
+    return {
+      x: CENTER_X + Math.cos(a) * dist,
+      y: CENTER_Y + Math.sin(a) * dist,
+      angle: a,
+    };
+  }
+
   canvas.addEventListener("pointermove", (e) => {
-    if (gameState !== STATE.PLAYING) return;
     const rect = canvas.getBoundingClientRect();
     const scaleX = GAME_WIDTH / rect.width;
     const scaleY = GAME_HEIGHT / rect.height;
-    const mx = (e.clientX - rect.left) * scaleX;
-    const my = (e.clientY - rect.top) * scaleY;
-    player.angle = Math.atan2(my - CENTER_Y, mx - CENTER_X);
+    cursor.x = (e.clientX - rect.left) * scaleX;
+    cursor.y = (e.clientY - rect.top) * scaleY;
+    if (gameState !== STATE.PLAYING) return;
+    player.angle = Math.atan2(cursor.y - CENTER_Y, cursor.x - CENTER_X);
   });
 
   canvas.addEventListener("pointerdown", () => {
-    if (gameState === STATE.PLAYING) {
-      cycleFilter();
+    if (gameState !== STATE.PLAYING) return;
+
+    // Check if clicking near any symmetry shard to select it
+    for (let i = 0; i < SYMMETRY; i++) {
+      const pos = getShardPosition(i);
+      const dx = cursor.x - pos.x;
+      const dy = cursor.y - pos.y;
+      if (Math.hypot(dx, dy) < 22) {
+        selectedShardIndex = i;
+        shardPulseTimer = 0.65;
+        triggerBolometerPing(pos.x, pos.y);
+        return;
+      }
     }
+
+    // Check if clicking near center emitter or active bolometer device
+    const distCenter = Math.hypot(cursor.x - CENTER_X, cursor.y - CENTER_Y);
+    if (distCenter < 42) {
+      triggerBolometerPing(CENTER_X, CENTER_Y);
+      cycleFilter();
+      return;
+    }
+
+    cycleFilter();
+    triggerBolometerPing(cursor.x, cursor.y);
   });
 
   filterChips.forEach((chip) => {
@@ -350,9 +419,28 @@
       return;
     }
 
-    // Keyboard rotation
-    if (keys.left) player.angle -= player.rotateSpeed * dt;
-    if (keys.right) player.angle += player.rotateSpeed * dt;
+    // Keyboard rotation & aiming cursor movement
+    if (keys.left) {
+      player.angle -= player.rotateSpeed * dt;
+      cursor.x = Math.max(24, cursor.x - cursor.speed * dt);
+    }
+    if (keys.right) {
+      player.angle += player.rotateSpeed * dt;
+      cursor.x = Math.min(GAME_WIDTH - 24, cursor.x + cursor.speed * dt);
+    }
+    if (keys.up) cursor.y = Math.max(24, cursor.y - cursor.speed * dt);
+    if (keys.down) cursor.y = Math.min(GAME_HEIGHT - 24, cursor.y + cursor.speed * dt);
+
+    if (shardPulseTimer > 0) {
+      shardPulseTimer = Math.max(0, shardPulseTimer - dt);
+    }
+    if (devicePing) {
+      devicePing.r += 240 * dt;
+      devicePing.alpha -= dt * 1.6;
+      if (devicePing.alpha <= 0 || devicePing.r >= devicePing.maxR) {
+        devicePing = null;
+      }
+    }
 
     // Spawn photons progressively faster
     spawnTimer -= dt;
@@ -556,6 +644,23 @@
       ctx.lineWidth = 0.8;
       ctx.stroke();
 
+      // Highlight the selected symmetry shard
+      if (i === selectedShardIndex && gameState === STATE.PLAYING) {
+        ctx.strokeStyle = "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dist + 2, 0, 14 + shardPulseTimer * 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Resonant beam back to the core
+        ctx.strokeStyle = "rgba(255, 190, 46, 0.32)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dist - 12, 0);
+        ctx.stroke();
+      }
+
       ctx.restore();
     }
     ctx.restore();
@@ -586,6 +691,23 @@
       ctx.closePath();
       ctx.fill();
       ctx.globalAlpha = 1;
+
+      // Highlight the selected symmetry shard
+      if (i === selectedShardIndex && gameState === STATE.PLAYING) {
+        ctx.strokeStyle = "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dist + 2, 0, 14 + shardPulseTimer * 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Resonant beam back to the core
+        ctx.strokeStyle = "rgba(255, 190, 46, 0.32)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dist - 12, 0);
+        ctx.stroke();
+      }
 
       ctx.restore();
     }
@@ -670,6 +792,23 @@
       ctx.beginPath();
       ctx.arc(0, 0, ph.size * 0.28, 0, Math.PI * 2);
       ctx.fill();
+      // Highlight the selected symmetry shard
+      if (i === selectedShardIndex && gameState === STATE.PLAYING) {
+        ctx.strokeStyle = "#ffbe2e";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(dist + 2, 0, 14 + shardPulseTimer * 10, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Resonant beam back to the core
+        ctx.strokeStyle = "rgba(255, 190, 46, 0.32)";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(dist - 12, 0);
+        ctx.stroke();
+      }
+
       ctx.restore();
     });
   }
@@ -715,6 +854,42 @@
     ctx.globalAlpha = 1;
   }
 
+  function drawAimingCursor() {
+    if (gameState !== STATE.PLAYING || !cursor.visible) return;
+    const spec = SPECTRUM[player.filterIndex];
+    ctx.save();
+    ctx.translate(cursor.x, cursor.y);
+    ctx.strokeStyle = spec.color;
+    ctx.lineWidth = 1.5;
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.arc(0, 0, 9, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(-14, 0);
+    ctx.lineTo(-5, 0);
+    ctx.moveTo(5, 0);
+    ctx.lineTo(14, 0);
+    ctx.moveTo(0, -14);
+    ctx.lineTo(0, -5);
+    ctx.moveTo(0, 5);
+    ctx.lineTo(0, 14);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawDevicePing() {
+    if (!devicePing) return;
+    ctx.save();
+    ctx.strokeStyle = SPECTRUM[player.filterIndex].color;
+    ctx.globalAlpha = Math.max(0, devicePing.alpha);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(devicePing.x, devicePing.y, devicePing.r, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function render() {
     ctx.save();
     ctx.fillStyle = "#05060d";
@@ -727,9 +902,11 @@
     }
 
     drawKaleidoscopeBackdrop();
+    drawDevicePing();
     drawPhotons();
     drawBolometerAperture();
     drawParticles();
+    drawAimingCursor();
 
     ctx.restore();
   }
