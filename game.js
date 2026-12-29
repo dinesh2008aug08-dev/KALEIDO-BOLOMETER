@@ -45,8 +45,33 @@
   const menuOverlay = document.getElementById("menuOverlay");
   const gameOverOverlay = document.getElementById("gameOverOverlay");
   const startBtn = document.getElementById("startBtn");
+  const levelBtn = document.getElementById("levelBtn");
+  const instructionsBtn = document.getElementById("instructionsBtn");
+  const exitBtn = document.getElementById("exitBtn");
+  const instructionsBackBtn = document.getElementById("instructionsBackBtn");
+  const levelBackBtn = document.getElementById("levelBackBtn");
+  const exitBackBtn = document.getElementById("exitBackBtn");
+  const mainMenuPanel = document.getElementById("mainMenuPanel");
+  const instructionsPanel = document.getElementById("instructionsPanel");
+  const levelPanel = document.getElementById("levelPanel");
+  const exitPanel = document.getElementById("exitPanel");
+  const selectedLevelLabel = document.getElementById("selectedLevelLabel");
+  const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const restartBtn = document.getElementById("restartBtn");
   const filterChips = Array.from(document.querySelectorAll(".filter-chip"));
+
+  const LEVELS = [
+    { name: "I · PRISM NAVE", baseSpeed: 88, spawnInterval: 1.32, minSpawn: 0.56 },
+    { name: "II · ROSE SANCTUM", baseSpeed: 112, spawnInterval: 1.08, minSpawn: 0.44 },
+    { name: "III · SOLAR RELIQUARY", baseSpeed: 138, spawnInterval: 0.88, minSpawn: 0.34 },
+  ];
+  let selectedLevel = 0;
+
+  function showMenuPanel(panel) {
+    [mainMenuPanel, instructionsPanel, levelPanel, exitPanel].forEach((p) => {
+      p.classList.toggle("hidden", p !== panel);
+    });
+  }
 
   // -----------------------------
   // 3. Game State
@@ -135,9 +160,10 @@
   }
 
   function spawnPhoton() {
+    const lvl = LEVELS[selectedLevel];
     const colorIndex = Math.floor(Math.random() * SPECTRUM.length);
     const angle = Math.random() * Math.PI * 2;
-    const speed = 95 + Math.min(elapsed * 2.4, 150) + Math.random() * 25;
+    const speed = lvl.baseSpeed + Math.min(elapsed * 2.4, 150) + Math.random() * 25;
     photons.push({
       angle,
       radius: 18,
@@ -245,6 +271,20 @@
 
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+  instructionsBtn.addEventListener("click", () => showMenuPanel(instructionsPanel));
+  instructionsBackBtn.addEventListener("click", () => showMenuPanel(mainMenuPanel));
+  levelBtn.addEventListener("click", () => showMenuPanel(levelPanel));
+  levelBackBtn.addEventListener("click", () => showMenuPanel(mainMenuPanel));
+  exitBtn.addEventListener("click", () => showMenuPanel(exitPanel));
+  exitBackBtn.addEventListener("click", () => showMenuPanel(mainMenuPanel));
+
+  levelCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      selectedLevel = Number(card.dataset.level);
+      selectedLevelLabel.textContent = LEVELS[selectedLevel].name;
+      levelCards.forEach((c, i) => c.classList.toggle("active", i === selectedLevel));
+    });
+  });
 
   // -----------------------------
   // 5. Update Step (Fixed-Feel Delta Time)
@@ -290,8 +330,9 @@
     // Spawn photons progressively faster
     spawnTimer -= dt;
     if (spawnTimer <= 0) {
+      const lvl = LEVELS[selectedLevel];
       spawnPhoton();
-      const interval = Math.max(0.45, 1.25 - elapsed * 0.015);
+      const interval = Math.max(lvl.minSpawn, lvl.spawnInterval - elapsed * 0.015);
       spawnTimer = interval;
     }
 
