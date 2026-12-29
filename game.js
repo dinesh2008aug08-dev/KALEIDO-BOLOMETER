@@ -82,6 +82,25 @@
   let photons = [];
   let particles = [];
 
+  // Ambient floating dust motes / arcane embers
+  const motes = Array.from({ length: 42 }, () => ({
+    x: Math.random() * GAME_WIDTH,
+    y: Math.random() * GAME_HEIGHT,
+    r: 0.8 + Math.random() * 1.9,
+    vy: -6 - Math.random() * 12,
+    drift: Math.random() * Math.PI * 2,
+    alpha: 0.15 + Math.random() * 0.35,
+  }));
+
+  // Hidden thermal fissures / heat sources tucked around the chamber edge
+  const heatSources = [
+    { x: 118, y: 120, phase: 0.0, radius: 95 },
+    { x: 782, y: 132, phase: 1.9, radius: 95 },
+    { x: 108, y: 486, phase: 3.1, radius: 110 },
+    { x: 796, y: 478, phase: 4.4, radius: 110 },
+    { x: 450, y: 558, phase: 2.6, radius: 140 },
+  ];
+
   bestEl.textContent = String(bestScore);
 
   // -----------------------------
@@ -237,6 +256,17 @@
       screenShake = Math.max(0, screenShake - dt * 28);
     }
 
+    // Update ambient dust motes
+    for (let i = 0; i < motes.length; i++) {
+      const m = motes[i];
+      m.y += m.vy * dt;
+      m.x += Math.sin(elapsed * 0.7 + m.drift) * 6 * dt;
+      if (m.y < -8) {
+        m.y = GAME_HEIGHT + 8;
+        m.x = Math.random() * GAME_WIDTH;
+      }
+    }
+
     // Update particles in all states for ambient polish
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
@@ -321,57 +351,211 @@
   // -----------------------------
   // 6. Render Step
   // -----------------------------
-  function drawKaleidoscopeBackdrop() {
+  function drawChamberBackground() {
+    // Deep vaulted obsidian-indigo atmosphere
+    const bgGrad = ctx.createRadialGradient(
+      CENTER_X,
+      CENTER_Y - 12,
+      30,
+      CENTER_X,
+      CENTER_Y,
+      540
+    );
+    bgGrad.addColorStop(0, "#161430");
+    bgGrad.addColorStop(0.5, "#0b0b1a");
+    bgGrad.addColorStop(1, "#04040a");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    // Subtle hidden heat sources glowing behind the masonry
+    heatSources.forEach((hs) => {
+      const pulse = 0.55 + Math.sin(elapsed * 0.9 + hs.phase) * 0.45;
+      const r = hs.radius * (0.88 + pulse * 0.16);
+      const hg = ctx.createRadialGradient(hs.x, hs.y, 4, hs.x, hs.y, r);
+      hg.addColorStop(0, `rgba(255, 118, 42, ${0.14 * pulse})`);
+      hg.addColorStop(0.45, `rgba(195, 58, 36, ${0.07 * pulse})`);
+      hg.addColorStop(1, "rgba(0, 0, 0, 0)");
+      ctx.fillStyle = hg;
+      ctx.beginPath();
+      ctx.arc(hs.x, hs.y, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawAncientArchitecture() {
+    ctx.save();
+
+    // Pointed gothic vaulting arches framing the chamber
+    ctx.strokeStyle = "rgba(180, 175, 220, 0.08)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(40, GAME_HEIGHT);
+    ctx.quadraticCurveTo(95, 120, CENTER_X, 18);
+    ctx.quadraticCurveTo(GAME_WIDTH - 95, 120, GAME_WIDTH - 40, GAME_HEIGHT);
+    ctx.stroke();
+
+    // Outer flanking carved stone pillars
+    const pillars = [
+      { x: 0, w: 68 },
+      { x: 96, w: 28 },
+      { x: GAME_WIDTH - 124, w: 28 },
+      { x: GAME_WIDTH - 68, w: 68 },
+    ];
+    pillars.forEach((p, idx) => {
+      const pg = ctx.createLinearGradient(p.x, 0, p.x + p.w, 0);
+      pg.addColorStop(0, "#05050b");
+      pg.addColorStop(0.5, idx === 0 || idx === 3 ? "#131324" : "#0e0f1e");
+      pg.addColorStop(1, "#05050b");
+      ctx.fillStyle = pg;
+      ctx.fillRect(p.x, 0, p.w, GAME_HEIGHT);
+
+      // Subtle stone seam lines
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.04)";
+      ctx.lineWidth = 1;
+      for (let y = 64; y < GAME_HEIGHT; y += 72) {
+        ctx.beginPath();
+        ctx.moveTo(p.x, y);
+        ctx.lineTo(p.x + p.w, y);
+        ctx.stroke();
+      }
+    });
+
+    // Subtle stone dais floor lines below the rose window
+    ctx.strokeStyle = "rgba(190, 185, 230, 0.06)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(68, 535);
+    ctx.lineTo(GAME_WIDTH - 68, 535);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawStainedGlassRoseWindow() {
+    const spec = SPECTRUM[player.filterIndex];
+    const petalCount = 12;
+    const glassColors = [
+      "rgba(34, 243, 255, 0.14)",
+      "rgba(138, 92, 255, 0.16)",
+      "rgba(255, 46, 166, 0.13)",
+      "rgba(255, 190, 46, 0.13)",
+    ];
+
     ctx.save();
     ctx.translate(CENTER_X, CENTER_Y);
 
-    // Radial spokes
-    for (let i = 0; i < SYMMETRY; i++) {
-      const a = (Math.PI * 2 * i) / SYMMETRY + elapsed * 0.08;
+    // Backlight halo behind the rose window
+    const halo = ctx.createRadialGradient(0, 0, 20, 0, 0, RING_RADIUS + 85);
+    halo.addColorStop(0, "rgba(110, 120, 255, 0.16)");
+    halo.addColorStop(0.65, "rgba(40, 32, 90, 0.08)");
+    halo.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, RING_RADIUS + 85, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Slowly rotating stained-glass petals
+    ctx.save();
+    ctx.rotate(elapsed * 0.04);
+    for (let i = 0; i < petalCount; i++) {
+      const a = (Math.PI * 2 * i) / petalCount;
       ctx.save();
       ctx.rotate(a);
-      ctx.strokeStyle = "rgba(130, 150, 255, 0.08)";
+
+      // Outer lancet petal
+      ctx.fillStyle = glassColors[i % glassColors.length];
+      ctx.beginPath();
+      ctx.moveTo(46, 0);
+      ctx.quadraticCurveTo(122, -26, RING_RADIUS - 14, 0);
+      ctx.quadraticCurveTo(122, 26, 46, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dark leaded mullion border
+      ctx.strokeStyle = "rgba(14, 14, 28, 0.85)";
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Fine golden tracery highlight
+      ctx.strokeStyle = "rgba(255, 224, 165, 0.14)";
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+    ctx.restore();
+
+    // Radial symmetry spokes & glowing symmetry shards
+    for (let i = 0; i < SYMMETRY; i++) {
+      const a = (Math.PI * 2 * i) / SYMMETRY + elapsed * 0.07;
+      ctx.save();
+      ctx.rotate(a);
+
+      ctx.strokeStyle = "rgba(195, 190, 255, 0.08)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.lineTo(RING_RADIUS + 95, 0);
+      ctx.lineTo(RING_RADIUS + 62, 0);
       ctx.stroke();
 
-      // Subtle mirrored diamond motif
-      const pulse = 80 + Math.sin(elapsed * 1.4 + i) * 14;
-      ctx.strokeStyle = "rgba(34, 243, 255, 0.07)";
+      // Glowing symmetry shard floating on each axis
+      const dist = 112 + Math.sin(elapsed * 1.6 + i * 0.8) * 10;
+      const shardAlpha = 0.25 + 0.18 * Math.sin(elapsed * 2.2 + i);
+      ctx.fillStyle = spec.color;
+      ctx.globalAlpha = shardAlpha;
       ctx.beginPath();
-      ctx.moveTo(pulse, 0);
-      ctx.lineTo(pulse + 24, 18);
-      ctx.lineTo(pulse + 48, 0);
-      ctx.lineTo(pulse + 24, -18);
+      ctx.moveTo(dist - 12, 0);
+      ctx.lineTo(dist, -6);
+      ctx.lineTo(dist + 16, 0);
+      ctx.lineTo(dist, 6);
       ctx.closePath();
-      ctx.stroke();
+      ctx.fill();
+      ctx.globalAlpha = 1;
+
       ctx.restore();
     }
 
-    // Concentric calibration rings
-    [60, 125, RING_RADIUS, RING_RADIUS + 46].forEach((r, idx) => {
+    // Concentric leaded stone & brass calibration rings
+    [48, 118, RING_RADIUS, RING_RADIUS + 46].forEach((r, idx) => {
       ctx.beginPath();
       ctx.arc(0, 0, r, 0, Math.PI * 2);
       ctx.strokeStyle =
-        idx === 2 ? "rgba(255, 255, 255, 0.18)" : "rgba(255, 255, 255, 0.06)";
-      ctx.lineWidth = idx === 2 ? 2 : 1;
+        idx === 2
+          ? "rgba(232, 212, 175, 0.28)"
+          : "rgba(190, 185, 230, 0.1)";
+      ctx.lineWidth = idx === 2 ? 2.2 : 1;
       ctx.stroke();
     });
 
     // Central emitter core
-    const spec = SPECTRUM[player.filterIndex];
-    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 32);
+    const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, 34);
     grad.addColorStop(0, "#ffffff");
-    grad.addColorStop(0.4, spec.color);
+    grad.addColorStop(0.38, spec.color);
     grad.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = grad;
     ctx.beginPath();
-    ctx.arc(0, 0, 32, 0, Math.PI * 2);
+    ctx.arc(0, 0, 34, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.restore();
+  }
+
+  function drawAmbientMotes() {
+    motes.forEach((m) => {
+      ctx.globalAlpha = m.alpha;
+      ctx.fillStyle = m.y > 420 ? "#ff9f5a" : "#c8d6ff";
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function drawKaleidoscopeBackdrop() {
+    drawChamberBackground();
+    drawStainedGlassRoseWindow();
+    drawAncientArchitecture();
+    drawAmbientMotes();
   }
 
   function drawPhotons() {
