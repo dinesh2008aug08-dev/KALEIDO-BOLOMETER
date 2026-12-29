@@ -350,6 +350,12 @@
     heatSources.forEach((hs) => {
       hs.detected = false;
     });
+    patrol.alertLevel = 0;
+    patrol.state = "PATROL";
+    patrol.y = CENTER_Y;
+    patrol.dir = 1;
+    isPaused = false;
+    if (pauseBtn) pauseBtn.textContent = "PAUSE";
   }
 
   function startGame() {
@@ -1272,8 +1278,8 @@
       ctx.fill();
       ctx.restore();
 
-      // Check heat receivers illuminated by this reflected segment
-      heatSources.forEach((hs) => {
+      // Check active heat receivers illuminated by this reflected segment
+      getActiveHeatSources().forEach((hs) => {
         const vx = hs.x - originX;
         const vy = hs.y - originY;
         const proj = vx * dirX + vy * dirY;
