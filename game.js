@@ -101,6 +101,8 @@
   const STATE = {
     MENU: "MENU",
     PLAYING: "PLAYING",
+    PAUSED: "PAUSED",
+    LEVEL_COMPLETE: "LEVEL_COMPLETE",
     GAME_OVER: "GAME_OVER",
   };
 
@@ -323,6 +325,31 @@
     gameOverOverlay.classList.add("hidden");
   }
 
+  function completeLevel() {
+    gameState = STATE.LEVEL_COMPLETE;
+    if (selectedLevel === 0 && !level2Unlocked) {
+      level2Unlocked = true;
+      localStorage.setItem("kaleido_bolometer_l2", "1");
+      syncLevelLocks();
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      localStorage.setItem("kaleido_bolometer_best", String(bestScore));
+    }
+    finalScoreEl.textContent = String(score);
+    const h2 = gameOverOverlay.querySelector("h2");
+    const sub = gameOverOverlay.querySelector(".subtitle");
+    if (h2) h2.textContent = "STAGE COMPLETE";
+    if (sub) {
+      sub.textContent =
+        selectedLevel === 0
+          ? "Level II · Twin Sanctum unlocked!"
+          : "All thermal targets detected.";
+    }
+    updateHUD();
+    gameOverOverlay.classList.remove("hidden");
+  }
+
   function endGame() {
     gameState = STATE.GAME_OVER;
     if (score > bestScore) {
@@ -330,6 +357,10 @@
       localStorage.setItem("kaleido_bolometer_best", String(bestScore));
     }
     finalScoreEl.textContent = String(score);
+    const h2 = gameOverOverlay.querySelector("h2");
+    const sub = gameOverOverlay.querySelector(".subtitle");
+    if (h2) h2.textContent = "OVERHEAT";
+    if (sub) sub.textContent = "Thermal flux depleted.";
     updateHUD();
     gameOverOverlay.classList.remove("hidden");
   }
@@ -454,9 +485,15 @@
   restartBtn.addEventListener("click", startGame);
   if (pauseBtn) {
     pauseBtn.addEventListener("click", () => {
-      if (gameState !== STATE.PLAYING) return;
-      isPaused = !isPaused;
-      pauseBtn.textContent = isPaused ? "RESUME" : "PAUSE";
+      if (gameState === STATE.PLAYING) {
+        gameState = STATE.PAUSED;
+        isPaused = true;
+        pauseBtn.textContent = "RESUME";
+      } else if (gameState === STATE.PAUSED) {
+        gameState = STATE.PLAYING;
+        isPaused = false;
+        pauseBtn.textContent = "PAUSE";
+      }
     });
   }
   if (hudRestartBtn) {
