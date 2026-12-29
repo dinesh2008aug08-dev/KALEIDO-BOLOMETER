@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KALEIDO BOLOMETER</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <header class="hud-top">
+      <div class="brand">
+        <span class="dot" id="hudDot"></span>
+        <h1>KALEIDO BOLOMETER</h1>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <span class="label">SCORE</span>
+          <span class="value" id="scoreVal">0</span>
+        </div>
+        <div class="stat">
+          <span class="label">COMBO</span>
+          <span class="value" id="comboVal">x1</span>
+        </div>
+        <div class="stat">
+          <span class="label">FLUX</span>
+          <span class="value" id="fluxVal">100%</span>
+        </div>
+        <div class="stat">
+          <span class="label">BEST</span>
+          <span class="value" id="bestVal">0</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="canvas-stage">
+      <canvas id="gameCanvas" width="900" height="600"></canvas>
+
+      <div class="overlay" id="menuOverlay">
+        <div class="overlay-card">
+          <h2>KALEIDO BOLOMETER</h2>
+          <p class="subtitle">Align the aperture &amp; match the spectral filter to capture radiant light pulses.</p>
+          <ul class="controls-list">
+            <li><kbd>Mouse</kbd> / <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Rotate Sensor</li>
+            <li><kbd>Click</kbd> / <kbd>Space</kbd> / <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Cycle Wavelength</li>
+          </ul>
+          <button id="startBtn" type="button">START CALIBRATION</button>
+        </div>
+      </div>
+
+      <div class="overlay hidden" id="gameOverOverlay">
+        <div class="overlay-card">
+          <h2>OVERHEAT</h2>
+          <p class="subtitle">Thermal flux depleted.</p>
+          <div class="final-score">
+            <span>FINAL SCORE</span>
+            <strong id="finalScoreVal">0</strong>
+          </div>
+          <button id="restartBtn" type="button">RECALIBRATE</button>
+        </div>
+      </div>
+    </main>
+
+    <footer class="hud-bottom">
+      <div class="spectrum-bar" id="spectrumBar">
+        <button class="filter-chip active" data-index="0" type="button">
+          <span class="swatch cyan"></span> 1 · CYAN
+        </button>
+        <button class="filter-chip" data-index="1" type="button">
+          <span class="swatch magenta"></span> 2 · MAGENTA
+        </button>
+        <button class="filter-chip" data-index="2" type="button">
+          <span class="swatch amber"></span> 3 · AMBER
+        </button>
+      </div>
+      <div class="hint">Absorb matching photons · Avoid mismatched bursts</div>
+    </footer>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
