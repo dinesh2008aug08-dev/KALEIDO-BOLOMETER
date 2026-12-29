@@ -52,15 +52,45 @@
           </div>
         </div>
 
-        <div class="overlay-card stained-glass-card hidden" id="instructionsPanel">
-          <h2 class="glow-title small">INSTRUCTIONS</h2>
-          <p class="subtitle">Capture matching radiant photons escaping the rose window before thermal flux depletes.</p>
-          <ul class="controls-list">
-            <li><kbd>Mouse</kbd> / <kbd>A</kbd><kbd>D</kbd> / <kbd>←</kbd><kbd>→</kbd> Rotate Bolometer Aperture</li>
-            <li><kbd>Click</kbd> / <kbd>Space</kbd> / <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Switch Spectral Filter</li>
-            <li><strong>Match</strong> color to gain Score, Combo &amp; Flux</li>
-            <li><strong>Miss</strong> or mismatch drains thermal Flux</li>
-          </ul>
+        <div class="overlay-card stained-glass-card instructions-card hidden" id="instructionsPanel">
+          <h2 class="glow-title small">BOLOMETER INSTRUCTIONS</h2>
+          <p class="subtitle">Master the <strong>symmetry-shard bolometer</strong> to focus rose-window light and uncover hidden thermal energy.</p>
+
+          <div class="inst-sections">
+            <div class="inst-block">
+              <h3>1 · Aim Mirrors &amp; Adjust Angles</h3>
+              <p>Rotate the bolometer aperture ring to align its curved mirror with incoming radiant shards. Match the beam's angle and wavelength to absorb it cleanly.</p>
+            </div>
+            <div class="inst-block">
+              <h3>2 · Detect Hidden Heat Sources</h3>
+              <p>Watch for warm amber thermal blooms pulsing behind the stone pillars and chamber edge. Sweeping your spectral filter reveals resonant echoes around each hidden vent.</p>
+            </div>
+            <div class="inst-block">
+              <h3>3 · Complete Objectives</h3>
+              <p>Absorb matching-color symmetry shards to charge <strong>Flux</strong>, build your <strong>Combo</strong> multiplier, and reach the highest score before thermal flux depletes.</p>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <div class="ctrl-col">
+              <span class="ctrl-title">KEYBOARD</span>
+              <ul>
+                <li><kbd>A</kbd> <kbd>D</kbd> / <kbd>←</kbd> <kbd>→</kbd> Rotate &amp; adjust angle</li>
+                <li><kbd>Space</kbd> Cycle spectral filter</li>
+                <li><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> Select Cyan / Magenta / Amber</li>
+                <li><kbd>Enter</kbd> Start / Recalibrate</li>
+              </ul>
+            </div>
+            <div class="ctrl-col">
+              <span class="ctrl-title">MOUSE / TOUCH</span>
+              <ul>
+                <li><kbd>Move</kbd> Aim mirror angle</li>
+                <li><kbd>Click</kbd> Cycle spectral filter</li>
+                <li><kbd>Tap Chips</kbd> Switch bottom filter bar</li>
+              </ul>
+            </div>
+          </div>
+
           <button id="instructionsBackBtn" class="menu-btn" type="button">BACK TO MENU</button>
         </div>
 
