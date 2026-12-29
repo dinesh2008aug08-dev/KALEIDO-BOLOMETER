@@ -56,16 +56,28 @@
   const levelPanel = document.getElementById("levelPanel");
   const exitPanel = document.getElementById("exitPanel");
   const selectedLevelLabel = document.getElementById("selectedLevelLabel");
+  const level2Card = document.getElementById("level2Card");
+  const level2Badge = document.getElementById("level2Badge");
   const levelCards = Array.from(document.querySelectorAll(".level-card"));
   const restartBtn = document.getElementById("restartBtn");
   const filterChips = Array.from(document.querySelectorAll(".filter-chip"));
 
   const LEVELS = [
-    { name: "I · PRISM NAVE", baseSpeed: 88, spawnInterval: 1.32, minSpawn: 0.56 },
-    { name: "II · ROSE SANCTUM", baseSpeed: 112, spawnInterval: 1.08, minSpawn: 0.44 },
-    { name: "III · SOLAR RELIQUARY", baseSpeed: 138, spawnInterval: 0.88, minSpawn: 0.34 },
+    { name: "I · PRISM NAVE", baseSpeed: 88, spawnInterval: 1.35, minSpawn: 0.62, goal: 100, dual: false },
+    { name: "II · TWIN SANCTUM", baseSpeed: 112, spawnInterval: 1.25, minSpawn: 0.56, goal: 250, dual: true },
   ];
   let selectedLevel = 0;
+  let level2Unlocked = localStorage.getItem("kaleido_bolometer_l2") === "1";
+
+  function syncLevelLocks() {
+    if (!level2Card) return;
+    level2Card.disabled = !level2Unlocked;
+    level2Card.classList.toggle("locked", !level2Unlocked);
+    if (level2Badge) {
+      level2Badge.textContent = level2Unlocked ? "UNLOCKED" : "🔒 LOCKED";
+    }
+  }
+  syncLevelLocks();
 
   function showMenuPanel(panel) {
     [mainMenuPanel, instructionsPanel, levelPanel, exitPanel].forEach((p) => {
@@ -173,6 +185,19 @@
       spin: (Math.random() - 0.5) * 3,
       rotation: Math.random() * Math.PI * 2,
     });
+
+    // Level 2: dual-target harmonic pair
+    if (lvl.dual) {
+      photons.push({
+        angle: angle + Math.PI + (Math.random() - 0.5) * 0.45,
+        radius: 18,
+        speed: speed * 0.94,
+        colorIndex: (colorIndex + 1 + Math.floor(Math.random() * 2)) % SPECTRUM.length,
+        size: 11 + Math.random() * 3,
+        spin: (Math.random() - 0.5) * 3,
+        rotation: Math.random() * Math.PI * 2,
+      });
+    }
   }
 
   function emitBurst(x, y, color, count = 14) {
@@ -280,7 +305,9 @@
 
   levelCards.forEach((card) => {
     card.addEventListener("click", () => {
-      selectedLevel = Number(card.dataset.level);
+      const idx = Number(card.dataset.level);
+      if (idx === 1 && !level2Unlocked) return;
+      selectedLevel = idx;
       selectedLevelLabel.textContent = LEVELS[selectedLevel].name;
       levelCards.forEach((c, i) => c.classList.toggle("active", i === selectedLevel));
     });
@@ -355,6 +382,13 @@
             combo = Math.min(combo + 1, 12);
             flux = Math.min(100, flux + 4);
             emitBurst(px, py, spec.color, 16);
+
+            // Unlock Level 2 once Level 1 goal is reached
+            if (selectedLevel === 0 && !level2Unlocked && score >= LEVELS[0].goal) {
+              level2Unlocked = true;
+              localStorage.setItem("kaleido_bolometer_l2", "1");
+              syncLevelLocks();
+            }
           } else {
             combo = 1;
             flux -= 16;

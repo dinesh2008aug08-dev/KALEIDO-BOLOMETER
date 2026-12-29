@@ -414,11 +414,31 @@ button {
   transition: all 0.14s ease;
 }
 
-.level-card:hover,
+.level-card:hover:not(:disabled),
 .level-card.active {
   background: rgba(34, 243, 255, 0.14);
   border-color: rgba(34, 243, 255, 0.55);
   box-shadow: 0 0 18px rgba(34, 243, 255, 0.2);
+}
+
+.level-card.locked,
+.level-card:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  border-style: dashed;
+}
+
+.lock-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  letter-spacing: 0.08em;
+  background: rgba(255, 77, 90, 0.18);
+  border: 1px solid rgba(255, 77, 90, 0.45);
+  color: #ff9aa2;
+  vertical-align: middle;
 }
 
 .level-card .lvl-num {

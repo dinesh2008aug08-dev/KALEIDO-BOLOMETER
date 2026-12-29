@@ -96,22 +96,17 @@
 
         <div class="overlay-card stained-glass-card hidden" id="levelPanel">
           <h2 class="glow-title small">LEVEL SELECTION</h2>
-          <p class="subtitle">Choose a chamber calibration difficulty.</p>
+          <p class="subtitle">Complete Level 1 to unlock the dual-target sanctum.</p>
           <div class="level-grid">
             <button class="level-card active" data-level="0" type="button">
               <span class="lvl-num">I</span>
               <strong>PRISM NAVE</strong>
-              <small>Calm · Standard Flux</small>
+              <small>Guided Starter · Goal: 100 pts</small>
             </button>
-            <button class="level-card" data-level="1" type="button">
+            <button class="level-card locked" id="level2Card" data-level="1" type="button" disabled>
               <span class="lvl-num">II</span>
-              <strong>ROSE SANCTUM</strong>
-              <small>Swift · Harmonic Pulse</small>
-            </button>
-            <button class="level-card" data-level="2" type="button">
-              <span class="lvl-num">III</span>
-              <strong>SOLAR RELIQUARY</strong>
-              <small>Intense · High Thermal</small>
+              <strong>TWIN SANCTUM <span class="lock-badge" id="level2Badge">🔒 LOCKED</span></strong>
+              <small>Dual-Target Challenge · Goal: 250 pts</small>
             </button>
           </div>
           <button id="levelBackBtn" class="menu-btn" type="button">BACK TO MENU</button>
