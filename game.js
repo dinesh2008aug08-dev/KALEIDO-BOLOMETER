@@ -131,14 +131,21 @@
   // Individual mirror rotation angles for each of the 8 symmetry shards
   const shardAngles = Array.from({ length: SYMMETRY }, (_, i) => (Math.PI * 2 * i) / SYMMETRY);
 
-  // Central walkway patrol sentinel for Level 2
+  // Central walkway sound-sensitive sentry for Level 2
   const patrol = {
     x: CENTER_X,
     y: CENTER_Y,
-    radius: 26,
-    speed: 145,
+    radius: 24,
+    speed: 115,
     dir: 1,
+    alertLevel: 0, // 0..100
+    state: "PATROL", // PATROL | SUSPICIOUS | ALERT
   };
+
+  function raiseSentryAlert(amount) {
+    if (selectedLevel !== 1 || gameState !== STATE.PLAYING) return;
+    patrol.alertLevel = Math.min(100, patrol.alertLevel + amount);
+  }
 
   let photons = [];
   let particles = [];
@@ -308,10 +315,12 @@
       if (e.code === "KeyZ" || e.code === "BracketLeft") {
         shardAngles[selectedShardIndex] -= 0.14;
         shardPulseTimer = 0.35;
+        raiseSentryAlert(6);
       }
       if (e.code === "KeyX" || e.code === "KeyR" || e.code === "BracketRight") {
         shardAngles[selectedShardIndex] += 0.14;
         shardPulseTimer = 0.35;
+        raiseSentryAlert(6);
       }
     }
 
@@ -428,9 +437,21 @@
       screenShake = Math.max(0, screenShake - dt * 28);
     }
 
-    // Level 2: update central walkway patrol sentinel
+    // Level 2: update sound-sensitive walkway sentry
     if (selectedLevel === 1) {
-      patrol.y += patrol.speed * patrol.dir * dt;
+      // Natural alert decay when player stays quiet
+      patrol.alertLevel = Math.max(0, patrol.alertLevel - 10 * dt);
+
+      if (patrol.alertLevel >= 75) {
+        patrol.state = "ALERT";
+      } else if (patrol.alertLevel >= 35) {
+        patrol.state = "SUSPICIOUS";
+      } else {
+        patrol.state = "PATROL";
+      }
+
+      const speedMult = patrol.state === "ALERT" ? 1.85 : patrol.state === "SUSPICIOUS" ? 1.35 : 1;
+      patrol.y += patrol.speed * speedMult * patrol.dir * dt;
       if (patrol.y > GAME_HEIGHT - 90) {
         patrol.y = GAME_HEIGHT - 90;
         patrol.dir = -1;
@@ -438,9 +459,11 @@
         patrol.y = 90;
         patrol.dir = 1;
       }
+
       const pd = Math.hypot(cursor.x - patrol.x, cursor.y - patrol.y);
-      if (pd < patrol.radius + 10) {
-        flux = Math.max(0, flux - 18 * dt);
+      if (pd < patrol.radius + 14) {
+        raiseSentryAlert(26 * dt);
+        flux = Math.max(0, flux - (patrol.state === "ALERT" ? 22 : 12) * dt);
         screenShake = Math.max(screenShake, 2.5);
         updateHUD();
         if (flux <= 0) {
@@ -1256,21 +1279,42 @@
     ctx.stroke();
     ctx.setLineDash([]);
 
-    // Patrol sentinel orb
-    const pg = ctx.createRadialGradient(patrol.x, patrol.y, 4, patrol.x, patrol.y, patrol.radius + 14);
-    pg.addColorStop(0, "#ffccd2");
-    pg.addColorStop(0.45, "rgba(255, 46, 99, 0.7)");
-    pg.addColorStop(1, "rgba(255, 46, 99, 0)");
+    // Patrol sentry orb colored by detection state
+    const sentryColor =
+      patrol.state === "ALERT"
+        ? "#ff2e4d"
+        : patrol.state === "SUSPICIOUS"
+        ? "#ff9f2e"
+        : "#7ea8ff";
+
+    const pg = ctx.createRadialGradient(patrol.x, patrol.y, 4, patrol.x, patrol.y, patrol.radius + 16);
+    pg.addColorStop(0, "#ffffff");
+    pg.addColorStop(0.4, sentryColor);
+    pg.addColorStop(1, "rgba(0, 0, 0, 0)");
     ctx.fillStyle = pg;
     ctx.beginPath();
-    ctx.arc(patrol.x, patrol.y, patrol.radius + 14, 0, Math.PI * 2);
+    ctx.arc(patrol.x, patrol.y, patrol.radius + 16, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "#ff5c72";
+    ctx.strokeStyle = sentryColor;
     ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(patrol.x, patrol.y, patrol.radius, 0, Math.PI * 2);
     ctx.stroke();
+
+    // State label & alert meter bar below the sentry
+    ctx.font = "700 9.5px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillStyle = sentryColor;
+    ctx.fillText(patrol.state, patrol.x, patrol.y + patrol.radius + 13);
+
+    const barW = 54;
+    const barX = patrol.x - barW / 2;
+    const barY = patrol.y + patrol.radius + 17;
+    ctx.fillStyle = "rgba(10, 12, 26, 0.85)";
+    ctx.fillRect(barX, barY, barW, 5);
+    ctx.fillStyle = sentryColor;
+    ctx.fillRect(barX, barY, barW * (patrol.alertLevel / 100), 5);
 
     // Detected heat-target counter pill
     const detectedCount = heatSources.filter((hs) => hs.detected).length;
