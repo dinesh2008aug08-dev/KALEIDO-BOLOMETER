@@ -40,6 +40,16 @@
   const comboEl = document.getElementById("comboVal");
   const fluxEl = document.getElementById("fluxVal");
   const bestEl = document.getElementById("bestVal");
+  const hudLevelVal = document.getElementById("hudLevelVal");
+  const heatVal = document.getElementById("heatVal");
+  const remVal = document.getElementById("remVal");
+  const angleVal = document.getElementById("angleVal");
+  const alertMeterFill = document.getElementById("alertMeterFill");
+  const alertStateVal = document.getElementById("alertStateVal");
+  const timerMeterFill = document.getElementById("timerMeterFill");
+  const timerVal = document.getElementById("timerVal");
+  const pauseBtn = document.getElementById("pauseBtn");
+  const hudRestartBtn = document.getElementById("hudRestartBtn");
   const finalScoreEl = document.getElementById("finalScoreVal");
   const hudDot = document.getElementById("hudDot");
   const menuOverlay = document.getElementById("menuOverlay");
@@ -95,6 +105,7 @@
   };
 
   let gameState = STATE.MENU;
+  let isPaused = false;
   let score = 0;
   let bestScore = Number(localStorage.getItem("kaleido_bolometer_best") || 0);
   let combo = 1;
@@ -201,6 +212,35 @@
     comboEl.textContent = `x${combo}`;
     fluxEl.textContent = `${Math.max(0, Math.round(flux))}%`;
     bestEl.textContent = String(bestScore);
+
+    if (hudLevelVal) hudLevelVal.textContent = LEVELS[selectedLevel].name;
+
+    const active = getActiveHeatSources();
+    const detectedCount = active.filter((hs) => hs.detected).length;
+    if (heatVal) heatVal.textContent = `${detectedCount}/${active.length}`;
+    if (remVal) remVal.textContent = String(Math.max(0, active.length - detectedCount));
+
+    if (angleVal) {
+      const deg = Math.round(((shardAngles[selectedShardIndex] * 180) / Math.PI + 360) % 360);
+      angleVal.textContent = `${deg}°`;
+    }
+
+    if (alertMeterFill && alertStateVal) {
+      alertMeterFill.style.width = `${Math.round(patrol.alertLevel)}%`;
+      alertStateVal.textContent = selectedLevel === 1 ? patrol.state : "CALM";
+    }
+
+    if (timerMeterFill && timerVal) {
+      if (selectedLevel === 1) {
+        const mins = Math.floor(levelTimer / 60);
+        const secs = String(Math.floor(levelTimer % 60)).padStart(2, "0");
+        timerVal.textContent = `${mins}:${secs}`;
+        timerMeterFill.style.width = `${Math.max(0, (levelTimer / 90) * 100)}%`;
+      } else {
+        timerVal.textContent = "∞";
+        timerMeterFill.style.width = "100%";
+      }
+    }
   }
 
   function spawnPhoton() {
@@ -412,6 +452,20 @@
 
   startBtn.addEventListener("click", startGame);
   restartBtn.addEventListener("click", startGame);
+  if (pauseBtn) {
+    pauseBtn.addEventListener("click", () => {
+      if (gameState !== STATE.PLAYING) return;
+      isPaused = !isPaused;
+      pauseBtn.textContent = isPaused ? "RESUME" : "PAUSE";
+    });
+  }
+  if (hudRestartBtn) {
+    hudRestartBtn.addEventListener("click", () => {
+      isPaused = false;
+      if (pauseBtn) pauseBtn.textContent = "PAUSE";
+      startGame();
+    });
+  }
   instructionsBtn.addEventListener("click", () => showMenuPanel(instructionsPanel));
   instructionsBackBtn.addEventListener("click", () => showMenuPanel(mainMenuPanel));
   levelBtn.addEventListener("click", () => showMenuPanel(levelPanel));
@@ -433,6 +487,7 @@
   // 5. Update Step (Fixed-Feel Delta Time)
   // -----------------------------
   function update(dt) {
+    if (isPaused && gameState === STATE.PLAYING) return;
     elapsed += dt;
 
     if (screenShake > 0) {
