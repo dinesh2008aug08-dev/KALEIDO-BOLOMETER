@@ -100,6 +100,7 @@
   let combo = 1;
   let flux = 100;
   let elapsed = 0;
+  let levelTimer = 90; // Level 2 countdown timer in seconds
   let spawnTimer = 0;
   let screenShake = 0;
 
@@ -270,6 +271,7 @@
     combo = 1;
     flux = 100;
     elapsed = 0;
+    levelTimer = 90;
     spawnTimer = 0.4;
     screenShake = 0;
     photons = [];
@@ -437,8 +439,14 @@
       screenShake = Math.max(0, screenShake - dt * 28);
     }
 
-    // Level 2: update sound-sensitive walkway sentry
+    // Level 2: update sound-sensitive walkway sentry & stage timer
     if (selectedLevel === 1) {
+      levelTimer = Math.max(0, levelTimer - dt);
+      if (levelTimer <= 0) {
+        endGame();
+        return;
+      }
+
       // Natural alert decay when player stays quiet
       patrol.alertLevel = Math.max(0, patrol.alertLevel - 10 * dt);
 
@@ -1316,20 +1324,25 @@
     ctx.fillStyle = sentryColor;
     ctx.fillRect(barX, barY, barW * (patrol.alertLevel / 100), 5);
 
-    // Detected heat-target counter pill
+    // Detected heat-target counter, stage timer & alert indicator pill
     const detectedCount = heatSources.filter((hs) => hs.detected).length;
-    ctx.fillStyle = "rgba(10, 12, 26, 0.82)";
-    ctx.strokeStyle = "rgba(255, 190, 46, 0.45)";
+    const mins = Math.floor(levelTimer / 60);
+    const secs = String(Math.floor(levelTimer % 60)).padStart(2, "0");
+    ctx.fillStyle = "rgba(10, 12, 26, 0.86)";
+    ctx.strokeStyle =
+      patrol.state === "ALERT"
+        ? "rgba(255, 46, 77, 0.7)"
+        : "rgba(255, 190, 46, 0.45)";
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(CENTER_X - 115, 16, 230, 26, 13);
+    ctx.roundRect(CENTER_X - 185, 16, 370, 26, 13);
     ctx.fill();
     ctx.stroke();
     ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillStyle = "#ffe08a";
+    ctx.fillStyle = levelTimer <= 15 ? "#ff7a8a" : "#ffe08a";
     ctx.fillText(
-      `HEAT TARGETS: ${detectedCount} / ${heatSources.length}`,
+      `TARGETS: ${detectedCount}/${heatSources.length}   ·   TIME: ${mins}:${secs}   ·   ALERT: ${patrol.state}`,
       CENTER_X,
       33
     );
