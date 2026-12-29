@@ -146,11 +146,11 @@
 
   // Hidden thermal fissures / heat sources tucked around the chamber edge
   const heatSources = [
-    { x: 118, y: 120, phase: 0.0, radius: 95 },
-    { x: 782, y: 132, phase: 1.9, radius: 95 },
-    { x: 108, y: 486, phase: 3.1, radius: 110 },
-    { x: 796, y: 478, phase: 4.4, radius: 110 },
-    { x: 450, y: 558, phase: 2.6, radius: 140 },
+    { x: 118, y: 120, phase: 0.0, radius: 95, detected: false, label: "VENT A" },
+    { x: 782, y: 132, phase: 1.9, radius: 95, detected: false, label: "VENT B" },
+    { x: 108, y: 486, phase: 3.1, radius: 110, detected: false, label: "VENT C" },
+    { x: 796, y: 478, phase: 4.4, radius: 110, detected: false, label: "VENT D" },
+    { x: 450, y: 558, phase: 2.6, radius: 140, detected: false, label: "CORE E" },
   ];
 
   bestEl.textContent = String(bestScore);
@@ -924,14 +924,43 @@
       if (proj > 0 && proj < rayLen) {
         const perp = Math.abs(vx * -dirY + vy * dirX);
         if (perp < 38) {
+          if (!hs.detected) {
+            hs.detected = true;
+            score += 50;
+            updateHUD();
+            emitBurst(hs.x, hs.y, "#ff8c3a", 20);
+          }
           ctx.strokeStyle = "#ff8c3a";
-          ctx.globalAlpha = 0.85;
+          ctx.globalAlpha = 0.9;
           ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.arc(hs.x, hs.y, 26 + Math.sin(elapsed * 8) * 3, 0, Math.PI * 2);
           ctx.stroke();
         }
       }
+    });
+
+    // Draw persistent glowing indicators for all detected heat sources
+    heatSources.forEach((hs) => {
+      if (!hs.detected) return;
+      const pulse = 18 + Math.sin(elapsed * 4 + hs.phase) * 4;
+      ctx.save();
+      ctx.translate(hs.x, hs.y);
+      ctx.globalAlpha = 0.85;
+      ctx.strokeStyle = "#ff9f45";
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(0, 0, pulse, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.fillStyle = "#ffbe55";
+      ctx.beginPath();
+      ctx.arc(0, 0, 5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.font = "bold 10px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#ffd9a0";
+      ctx.fillText(hs.label, 0, -pulse - 6);
+      ctx.restore();
     });
 
     // Shard mirror angle readout in degrees
