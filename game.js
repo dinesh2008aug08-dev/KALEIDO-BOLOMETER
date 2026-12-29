@@ -634,32 +634,37 @@
       ctx.closePath();
       ctx.fill();
 
+      // Inner geometric jewel diamond inlay
+      ctx.fillStyle = glassColors[(i + 2) % glassColors.length];
+      ctx.beginPath();
+      ctx.moveTo(78, 0);
+      ctx.lineTo(106, -12);
+      ctx.lineTo(134, 0);
+      ctx.lineTo(106, 12);
+      ctx.closePath();
+      ctx.fill();
+
       // Dark leaded mullion border
-      ctx.strokeStyle = "rgba(14, 14, 28, 0.85)";
+      ctx.strokeStyle = "rgba(14, 14, 28, 0.9)";
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Fine golden tracery highlight
-      ctx.strokeStyle = "rgba(255, 224, 165, 0.14)";
-      ctx.lineWidth = 0.8;
+      // Outer trefoil medallion
+      ctx.fillStyle = glassColors[(i + 1) % glassColors.length];
+      ctx.beginPath();
+      ctx.arc(RING_RADIUS - 32, 0, 9, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(255, 224, 165, 0.24)";
+      ctx.lineWidth = 1;
       ctx.stroke();
 
-      // Highlight the selected symmetry shard
-      if (i === selectedShardIndex && gameState === STATE.PLAYING) {
-        ctx.strokeStyle = "#ffbe2e";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(dist + 2, 0, 14 + shardPulseTimer * 10, 0, Math.PI * 2);
-        ctx.stroke();
-
-        // Resonant beam back to the core
-        ctx.strokeStyle = "rgba(255, 190, 46, 0.32)";
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.lineTo(dist - 12, 0);
-        ctx.stroke();
-      }
+      // Fine golden tracery divider line
+      ctx.strokeStyle = "rgba(255, 224, 165, 0.16)";
+      ctx.lineWidth = 0.8;
+      ctx.beginPath();
+      ctx.moveTo(46, 0);
+      ctx.lineTo(RING_RADIUS - 14, 0);
+      ctx.stroke();
 
       ctx.restore();
     }
