@@ -96,6 +96,51 @@
   }
 
   // -----------------------------
+  // 2b. Procedural Web Audio SFX & Ambient Music
+  // -----------------------------
+  let audioCtx = null;
+  let musicOsc = null;
+  let musicGain = null;
+
+  function ensureAudio() {
+    if (audioCtx) return audioCtx;
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return null;
+    audioCtx = new AudioContextClass();
+    return audioCtx;
+  }
+
+  function startAmbientMusic() {
+    const ac = ensureAudio();
+    if (!ac || musicOsc) return;
+    if (ac.state === "suspended") ac.resume();
+    musicOsc = ac.createOscillator();
+    musicGain = ac.createGain();
+    musicOsc.type = "sine";
+    musicOsc.frequency.value = 110; // Deep calm A2 chamber drone
+    musicGain.gain.value = 0.025;
+    musicOsc.connect(musicGain);
+    musicGain.connect(ac.destination);
+    musicOsc.start();
+  }
+
+  function playTone(freq, duration = 0.12, type = "sine", vol = 0.06) {
+    const ac = ensureAudio();
+    if (!ac) return;
+    if (ac.state === "suspended") ac.resume();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ac.currentTime);
+    gain.gain.setValueAtTime(vol, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(ac.destination);
+    osc.start();
+    osc.stop(ac.currentTime + duration);
+  }
+
+  // -----------------------------
   // 3. Game State
   // -----------------------------
   const STATE = {
@@ -319,6 +364,8 @@
     photons = [];
     particles = [];
     resetShardAlignment();
+    startAmbientMusic();
+    playTone(440, 0.18, "triangle", 0.07);
     setFilter(0);
     updateHUD();
     menuOverlay.classList.add("hidden");
@@ -716,6 +763,15 @@
     bgGrad.addColorStop(0.5, "#0b0b1a");
     bgGrad.addColorStop(1, "#04040a");
     ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    // Soft drifting atmospheric chamber fog
+    const fogX = CENTER_X + Math.sin(elapsed * 0.25) * 90;
+    const fogY = CENTER_Y + 80 + Math.cos(elapsed * 0.18) * 35;
+    const fog = ctx.createRadialGradient(fogX, fogY, 40, fogX, fogY, 380);
+    fog.addColorStop(0, "rgba(120, 140, 210, 0.07)");
+    fog.addColorStop(1, "rgba(0, 0, 0, 0)");
+    ctx.fillStyle = fog;
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     // Subtle hidden heat sources glowing behind the masonry
@@ -1141,6 +1197,8 @@
     dirY /= firstLen;
 
     ctx.save();
+    ctx.shadowColor = spec.color;
+    ctx.shadowBlur = 12;
     ctx.strokeStyle = spec.color;
     ctx.globalAlpha = 0.55;
     ctx.lineWidth = 2;
