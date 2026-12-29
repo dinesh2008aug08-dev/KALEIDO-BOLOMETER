@@ -350,7 +350,7 @@
     gameOverOverlay.classList.remove("hidden");
   }
 
-  function endGame() {
+  function endGame(reason = "Thermal flux depleted.") {
     gameState = STATE.GAME_OVER;
     if (score > bestScore) {
       bestScore = score;
@@ -360,7 +360,7 @@
     const h2 = gameOverOverlay.querySelector("h2");
     const sub = gameOverOverlay.querySelector(".subtitle");
     if (h2) h2.textContent = "OVERHEAT";
-    if (sub) sub.textContent = "Thermal flux depleted.";
+    if (sub) sub.textContent = reason;
     updateHUD();
     gameOverOverlay.classList.remove("hidden");
   }
@@ -535,12 +535,17 @@
     if (selectedLevel === 1) {
       levelTimer = Math.max(0, levelTimer - dt);
       if (levelTimer <= 0) {
-        endGame();
+        endGame("Stage timer expired.");
         return;
       }
 
       // Natural alert decay when player stays quiet
       patrol.alertLevel = Math.max(0, patrol.alertLevel - 10 * dt);
+
+      if (patrol.alertLevel >= 100) {
+        endGame("Sentry alert reached maximum!");
+        return;
+      }
 
       if (patrol.alertLevel >= 75) {
         patrol.state = "ALERT";
@@ -1222,6 +1227,10 @@
               score += 50;
               updateHUD();
               emitBurst(hs.x, hs.y, "#ff8c3a", 20);
+              const active = getActiveHeatSources();
+              if (active.every((s) => s.detected)) {
+                completeLevel();
+              }
             }
             ctx.strokeStyle = "#ff8c3a";
             ctx.globalAlpha = 0.9;
